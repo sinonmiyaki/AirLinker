@@ -480,8 +480,13 @@ static int mdns_open_socket4(uint32_t iface_addr)
 {
     int fd;
     int one = 1;
+#ifdef _WIN32
+    DWORD ttl = 255;
+    DWORD loop = 1;
+#else
     unsigned char ttl = 255;
     unsigned char loop = 1;
+#endif
     struct sockaddr_in addr;
     struct ip_mreq mreq;
 
@@ -500,7 +505,13 @@ static int mdns_open_socket4(uint32_t iface_addr)
     if (iface_addr) {
         struct in_addr iface;
         iface.s_addr = iface_addr;
-        setsockopt(fd, IPPROTO_IP, IP_MULTICAST_IF, (const char *) &iface, sizeof(iface));
+        if (setsockopt(fd, IPPROTO_IP, IP_MULTICAST_IF,
+                       (const char *) &iface, sizeof(iface)) == -1) {
+            int error = SOCKET_GET_ERROR();
+            fprintf(stderr, "mDNS: could not select outgoing IPv4 interface (%d)\n", error);
+            CLOSESOCKET(fd);
+            return -error;
+        }
     }
 
     memset(&addr, 0, sizeof(addr));

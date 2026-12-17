@@ -67,13 +67,14 @@ if ( APPLE )
                          dnssd
                          llhttp )
 elseif( WIN32 )
+  # WinSock 1 (wsock32) misinterprets Winsock 2 multicast option numbers.
+  # Use ws2_32 for both socket creation and IP_MULTICAST_IF.
   target_link_libraries( airplay 
                          pthread
                          playfair
                          dnssd
                          llhttp
-                         wsock32
-			 iphlpapi
+                         iphlpapi
                          ws2_32 )
 else()
   target_link_libraries( airplay PUBLIC

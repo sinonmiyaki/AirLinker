@@ -39,7 +39,12 @@ def main():
             continue
         seen.add(executable.name.lower())
         details = subprocess.check_output([str(prefix / 'bin/objdump.exe'), '-p', str(executable)], text=True)
-        for name in re.findall(r'DLL Name:\s*(\S+)', details):
+        imports = re.findall(r'DLL Name:\s*(\S+)', details)
+        if executable == bins / 'uxplay.exe':
+            sockets = {name.lower() for name in imports}
+            if 'wsock32.dll' in sockets or 'ws2_32.dll' not in sockets:
+                raise RuntimeError('UxPlay mDNS requires Winsock 2 (ws2_32) without wsock32')
+        for name in imports:
             dependency = installed.get(name.lower())
             if dependency and dependency.name.lower() not in seen:
                 target = bins / dependency.name
